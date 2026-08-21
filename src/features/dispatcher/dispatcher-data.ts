@@ -48,25 +48,40 @@ export async function getDispatcherDashboardData() {
     supabase.from("vehicles").select("id, display_name, plate_number, status, current_driver_id"),
   ]);
 
-  const errors = [requestsResult.error, locationsResult.error, categoriesResult.error, driversResult.error, locationsDriverResult.error, vehiclesResult.error].filter(Boolean);
-  if (errors.length) throw new Error("Unable to load dispatcher operations data.");
+  const sources = [
+    ["emergency requests", requestsResult.error],
+    ["request locations", locationsResult.error],
+    ["request categories", categoriesResult.error],
+    ["drivers", driversResult.error],
+    ["driver locations", locationsDriverResult.error],
+    ["vehicles", vehiclesResult.error],
+  ] as const;
+  for (const [source, error] of sources) {
+    if (error) console.error(`Dispatcher data source unavailable: ${source}`, { code: error.code, message: error.message, hint: error.hint });
+  }
 
-  const categoryById = new Map((categoriesResult.data ?? []).map((category) => [category.id, category.label]));
-  const requestLocationById = new Map((locationsResult.data ?? []).map((location) => [location.request_id, location]));
-  const driverLocationById = new Map((locationsDriverResult.data ?? []).map((location) => [location.driver_id, location]));
-  const requests: DispatcherRequest[] = (requestsResult.data ?? []).flatMap((request) => {
+  const categories = categoriesResult.error ? [] : categoriesResult.data ?? [];
+  const locations = locationsResult.error ? [] : locationsResult.data ?? [];
+  const requestRows = requestsResult.error ? [] : requestsResult.data ?? [];
+  const driverRows = driversResult.error ? [] : driversResult.data ?? [];
+  const driverLocations = locationsDriverResult.error ? [] : locationsDriverResult.data ?? [];
+  const vehicleRows = vehiclesResult.error ? [] : vehiclesResult.data ?? [];
+  const categoryById = new Map(categories.map((category) => [category.id, category.label]));
+  const requestLocationById = new Map(locations.map((location) => [location.request_id, location]));
+  const driverLocationById = new Map(driverLocations.map((location) => [location.driver_id, location]));
+  const requests: DispatcherRequest[] = requestRows.flatMap((request) => {
     const location = requestLocationById.get(request.id);
     if (!location) return [];
     return [{ id: request.id, reference: request.public_reference, category: categoryById.get(request.category_id ?? -1) ?? "General transport", priority: request.priority, status: request.status, requestedFor: request.requested_for_name, createdAt: request.created_at, latitude: Number(location.latitude), longitude: Number(location.longitude), barangay: location.barangay, address: location.address_line }];
   });
 
-  const drivers: DispatcherDriver[] = (driversResult.data ?? []).flatMap((driver) => {
+  const drivers: DispatcherDriver[] = driverRows.flatMap((driver) => {
     const location = driverLocationById.get(driver.user_id);
     if (!location) return [];
     return [{ id: driver.user_id, label: `Driver ${driver.user_id.slice(-4).toUpperCase()}`, dutyStatus: driver.duty_status, latitude: Number(location.latitude), longitude: Number(location.longitude), recordedAt: location.recorded_at }];
   });
 
-  const vehicles: DispatcherVehicle[] = (vehiclesResult.data ?? []).map((vehicle) => {
+  const vehicles: DispatcherVehicle[] = vehicleRows.map((vehicle) => {
     const location = vehicle.current_driver_id ? driverLocationById.get(vehicle.current_driver_id) : undefined;
     return { id: vehicle.id, label: `${vehicle.display_name} · ${vehicle.plate_number}`, status: vehicle.status, latitude: location ? Number(location.latitude) : null, longitude: location ? Number(location.longitude) : null };
   });
@@ -78,7 +93,7 @@ export async function getDispatcherDashboardData() {
     stats: {
       pending: requests.filter((request) => pendingStatuses.includes(request.status)).length,
       active: requests.filter((request) => activeStatuses.includes(request.status)).length,
-      availableDrivers: (driversResult.data ?? []).filter((driver) => driver.duty_status === "available").length,
+      availableDrivers: driverRows.filter((driver) => driver.duty_status === "available").length,
       availableVehicles: vehicles.filter((vehicle) => vehicle.status === "available").length,
     },
   };
