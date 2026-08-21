@@ -13,6 +13,12 @@ const routeAuthorization: ReadonlyArray<{ path: string; roles?: readonly AppRole
 ];
 const authPaths = ["/login", "/register", "/forgot-password", "/reset-password"];
 
+function workspaceForRoles(activeRoles: readonly AppRole[]) {
+  if (activeRoles.includes("dispatcher") || activeRoles.includes("administrator")) return "/dispatcher";
+  if (activeRoles.includes("resident")) return "/resident";
+  return "/account";
+}
+
 /** Refreshes Supabase session cookies and applies authentication-only redirects. */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -55,7 +61,7 @@ export async function proxy(request: NextRequest) {
   if (rule && activeRoles.length === 0) return NextResponse.redirect(new URL("/account-suspended", request.url));
   if (rule?.roles && !activeRoles.some((role) => rule.roles?.includes(role))) return NextResponse.redirect(new URL("/unauthorized", request.url));
   if (authPaths.includes(pathname)) {
-    const destination = activeRoles.includes("resident") ? "/resident" : "/account";
+    const destination = workspaceForRoles(activeRoles);
     return NextResponse.redirect(new URL(activeRoles.length ? destination : "/account-suspended", request.url));
   }
   return response;
