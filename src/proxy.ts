@@ -34,7 +34,11 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user: verifiedUser }, error: userError } = await supabase.auth.getUser();
+  // Only a successfully verified Supabase user may trigger an automatic
+  // workspace redirect. An expired or otherwise invalid cookie must leave
+  // /login available so the person can authenticate again.
+  const user = userError ? null : verifiedUser;
   const pathname = request.nextUrl.pathname;
   // A redirect from Proxy changes a Server Action response into a page response.
   // Next's action client cannot consume that response and shows "unexpected
