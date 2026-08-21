@@ -9,6 +9,7 @@ const routeAuthorization: ReadonlyArray<{ path: string; roles?: readonly AppRole
   { path: "/account" },
   { path: "/settings", roles: ["resident"] },
   { path: "/resident", roles: ["resident"] },
+  { path: "/dispatcher", roles: ["dispatcher", "administrator"] },
 ];
 const authPaths = ["/login", "/register", "/forgot-password", "/reset-password"];
 

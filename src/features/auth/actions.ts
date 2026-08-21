@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
+import { isAppRole } from "@/lib/auth/roles";
 import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from "./schemas";
 
 type AuthResult = { error?: string; message?: string; redirectTo?: string };
@@ -26,12 +27,14 @@ export async function signIn(values: unknown): Promise<AuthResult> {
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid sign-in details." };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: errorMessage(error) };
 
-  // Phase 4 currently provides the resident workspace. Route selection for
-  // future driver and staff workspaces will be introduced with those modules.
-  return { redirectTo: "/resident" };
+  const { data: roleRows } = await supabase.from("user_roles").select("role").is("revoked_at", null);
+  const roles = (roleRows ?? []).map((role) => role.role).filter(isAppRole);
+  if (roles.includes("dispatcher") || roles.includes("administrator")) return { redirectTo: "/dispatcher" };
+  if (data.user && roles.includes("resident")) return { redirectTo: "/resident" };
+  return { redirectTo: "/account" };
 }
 
 export async function register(values: unknown): Promise<AuthResult> {
