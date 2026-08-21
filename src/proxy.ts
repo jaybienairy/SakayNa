@@ -7,6 +7,7 @@ import { isAppRole, type AppRole } from "@/lib/auth/roles";
 const routeAuthorization: ReadonlyArray<{ path: string; roles?: readonly AppRole[] }> = [
   // `undefined` means any active application role.
   { path: "/account" },
+  { path: "/settings", roles: ["resident"] },
   { path: "/resident", roles: ["resident"] },
 ];
 const authPaths = ["/login", "/register", "/forgot-password", "/reset-password"];

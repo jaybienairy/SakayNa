@@ -10,8 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { register, requestPasswordReset, resetPassword, signIn } from "@/features/auth/actions";
 import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema, type ForgotPasswordValues, type LoginValues, type RegisterValues, type ResetPasswordValues } from "@/features/auth/schemas";
-
-const toledoBarangays = ["Awihao", "Bagakay", "Bato", "Biga", "Bulongan", "Bunga", "Cabitoonan", "Calongcalong", "Cambang-ug", "Camp 8", "Canlumampao", "Cantabaco", "Capitan Claudio", "Carmen", "Daanglungsod", "Don Andres Soriano (Lutopan)", "Dumlog", "Ibo", "Ilihan", "Landahan", "Loay", "Luray II", "Juan Climaco, Sr. (Magdugo)", "Gen. Climaco (Malubog)", "Matab-ang", "Media Once", "Pangamihan", "Poblacion", "Poog", "Putingbato", "Sagay", "Sam-ang", "Sangi", "Santo Niño (Mainggit)", "Subayon", "Talavera", "Tungkay", "Tubod"] as const;
+import { toledoBarangays } from "@/lib/constants/toledo-barangays";
 
 function Response({ error, message }: { error?: string; message?: string }) {
   if (error) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>;

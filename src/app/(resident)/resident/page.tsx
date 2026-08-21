@@ -42,7 +42,7 @@ export default async function ResidentDashboardPage() {
         <div className="absolute -right-14 -top-20 size-72 rounded-full bg-emerald-200/15" /><div className="absolute -bottom-20 right-20 size-48 rounded-full border-[26px] border-emerald-100/15" />
         <div className="relative flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
           <div className="max-w-2xl"><p className="text-sm font-bold tracking-wide text-emerald-100">{greeting()}</p><h1 className="mt-1 text-3xl font-black tracking-tight sm:text-5xl">Welcome back, {firstName}.</h1><p className="mt-3 max-w-xl text-base font-medium leading-6 text-emerald-50/90 sm:text-lg">View your transportation coordination requests and stay informed about updates from Toledo City.</p></div>
-          <div className="flex flex-wrap gap-2 sm:justify-end"><NotificationsLink count={dashboard.notifications.length} /><Link href="/account" className="inline-flex h-10 items-center gap-2 rounded-lg border border-emerald-100/50 bg-white/10 px-3 text-sm font-bold text-white transition hover:bg-white/20"><UserRound className="size-4" />Account</Link></div>
+          <div className="flex flex-wrap gap-2 sm:justify-end"><NotificationsLink count={dashboard.notifications.length} /><Link href="/settings" className="inline-flex h-10 items-center gap-2 rounded-lg border border-emerald-100/50 bg-white/10 px-3 text-sm font-bold text-white transition hover:bg-white/20"><UserRound className="size-4" />Settings</Link></div>
         </div>
       </section>
 
