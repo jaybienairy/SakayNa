@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { register, requestPasswordReset, resetPassword, signIn } from "@/features/auth/actions";
 import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema, type ForgotPasswordValues, type LoginValues, type RegisterValues, type ResetPasswordValues } from "@/features/auth/schemas";
 
+const toledoBarangays = ["Awihao", "Bagakay", "Bato", "Biga", "Bulongan", "Bunga", "Cabitoonan", "Calongcalong", "Cambang-ug", "Camp 8", "Canlumampao", "Cantabaco", "Capitan Claudio", "Carmen", "Daanglungsod", "Don Andres Soriano (Lutopan)", "Dumlog", "Ibo", "Ilihan", "Landahan", "Loay", "Luray II", "Juan Climaco, Sr. (Magdugo)", "Gen. Climaco (Malubog)", "Matab-ang", "Media Once", "Pangamihan", "Poblacion", "Poog", "Putingbato", "Sagay", "Sam-ang", "Sangi", "Santo Niño (Mainggit)", "Subayon", "Talavera", "Tungkay", "Tubod"] as const;
+
 function Response({ error, message }: { error?: string; message?: string }) {
   if (error) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>;
   if (message) return <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{message}</p>;
@@ -26,9 +28,17 @@ export function LoginForm() {
 
 export function RegisterForm() {
   const [response, setResponse] = useState<{ error?: string; message?: string }>({});
-  const form = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), defaultValues: { fullName: "", phoneNumber: "", email: "", password: "" } });
+  const form = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), defaultValues: { fullName: "", email: "", password: "", confirmPassword: "", barangay: "", phoneNumber: "" } });
   async function onSubmit(values: RegisterValues) { try { const result = await register(values); if (result.redirectTo) window.location.assign(result.redirectTo); else setResponse(result); } catch { setResponse({ error: "Unable to create the account. Please try again." }); } }
-  return <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>{([['fullName', 'Full name', 'text'], ['phoneNumber', 'Contact number', 'tel'], ['email', 'Email address', 'email'], ['password', 'Password', 'password']] as const).map(([name, label, type]) => <Field key={name} label={label} error={form.formState.errors[name]?.message}><Input type={type} autoComplete={name === 'password' ? 'new-password' : undefined} {...form.register(name)} /></Field>)}<Response {...response} /><Button className="w-full" type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting ? "Creating account…" : "Create account"}</Button><p className="text-center text-sm text-slate-600">Already have an account? <Link className="font-semibold text-emerald-800 hover:underline" href="/login">Sign in</Link></p></form>;
+  return <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
+    <Field label="Full name" error={form.formState.errors.fullName?.message}><Input autoComplete="name" placeholder="Full name" {...form.register("fullName")} /></Field>
+    <Field label="Email address" error={form.formState.errors.email?.message}><Input type="email" autoComplete="email" placeholder="Email address" {...form.register("email")} /></Field>
+    <Field label="Password" error={form.formState.errors.password?.message}><Input type="password" autoComplete="new-password" placeholder="Password" {...form.register("password")} /></Field>
+    <Field label="Confirm password" error={form.formState.errors.confirmPassword?.message}><Input type="password" autoComplete="new-password" placeholder="Confirm password" {...form.register("confirmPassword")} /></Field>
+    <Field label="Barangay" error={form.formState.errors.barangay?.message}><select className="flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20" defaultValue="" {...form.register("barangay")}><option value="" disabled>Select barangay</option>{toledoBarangays.map((barangay) => <option key={barangay} value={barangay}>{barangay}</option>)}</select></Field>
+    <Field label="Phone number" error={form.formState.errors.phoneNumber?.message}><Input type="tel" autoComplete="tel" placeholder="Phone number" {...form.register("phoneNumber")} /></Field>
+    <Response {...response} /><Button className="w-full" type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting ? "Creating account…" : "Create account"}</Button><p className="text-center text-sm text-slate-600">Already have an account? <Link className="font-semibold text-emerald-800 hover:underline" href="/login">Sign in</Link></p>
+  </form>;
 }
 
 export function ForgotPasswordForm() {

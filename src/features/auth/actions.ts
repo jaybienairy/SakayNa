@@ -38,19 +38,22 @@ export async function register(values: unknown): Promise<AuthResult> {
   const parsed = registerSchema.safeParse(values);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid registration details." };
 
-  const { email, password, fullName, phoneNumber } = parsed.data;
+  const { email, password, fullName, phoneNumber, barangay } = parsed.data;
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { full_name: fullName, phone_number: phoneNumber },
+      data: { full_name: fullName, phone_number: phoneNumber, barangay },
       emailRedirectTo: `${await origin()}/auth/callback?next=/resident`,
     },
   });
 
   if (error) return { error: errorMessage(error) };
-  if (data.session) return { redirectTo: "/resident" };
+  if (data.session && data.user) {
+    await supabase.from("profiles").update({ barangay }).eq("id", data.user.id);
+    return { redirectTo: "/resident" };
+  }
   return { message: "Check your email to confirm your account." };
 }
 

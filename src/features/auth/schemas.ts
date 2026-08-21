@@ -7,7 +7,12 @@ export const loginSchema = z.object({
 
 export const registerSchema = loginSchema.extend({
   fullName: z.string().trim().min(2, "Enter your full name.").max(120),
+  confirmPassword: z.string(),
+  barangay: z.string().trim().min(2, "Select your barangay.").max(120),
   phoneNumber: z.string().trim().min(7, "Enter a valid contact number.").max(30),
+}).refine((values) => values.password === values.confirmPassword, {
+  message: "Passwords do not match.",
+  path: ["confirmPassword"],
 });
 
 export const forgotPasswordSchema = z.object({
