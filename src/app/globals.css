@@ -1,15 +1,23 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
+  --font-heading: "Space Grotesk", Arial, Helvetica, sans-serif;
+}
+
+.dark {
+  --background: #020617;
+  --foreground: #e2e8f0;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: Inter, Arial, Helvetica, sans-serif;
 }
 
 * {
@@ -24,6 +32,7 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
+  font-family: Inter, Arial, Helvetica, sans-serif;
 }
 
 .dispatcher-map-marker {
@@ -43,4 +52,17 @@ body {
   border-radius: 5px;
   background: #7c3aed;
   transform: rotate(45deg);
+}
+
+.dispatcher-request-ring {
+  transform-origin: center;
+  animation: dispatcher-ring-pulse 1.7s ease-out infinite;
+}
+
+.dispatcher-request-ring-critical { animation-duration: 1s; }
+.dispatcher-request-ring-high { animation-duration: 1.35s; }
+
+@keyframes dispatcher-ring-pulse {
+  0% { stroke-opacity: 0.9; fill-opacity: 0.2; }
+  100% { stroke-opacity: 0; fill-opacity: 0; }
 }

@@ -9,5 +9,5 @@ export default async function DispatcherPage() {
   const user = await requireActiveUser(["dispatcher", "administrator"]);
   const data = await getDispatcherDashboardData();
 
-  return <DashboardLayout title="Dispatcher operations" navigation={[{ label: "Live operations", href: "/dispatcher", icon: "overview", active: true }, { label: "Resource overview", href: "/dispatcher", icon: "resources" }, { label: "Toledo map", href: "/dispatcher", icon: "map" }]} userMenu={{ fullName: user.profile.fullName, roleLabel: user.roles.includes("administrator") ? "Administrator" : "Dispatcher" }}><div className="mb-6"><p className="text-sm font-bold uppercase tracking-[0.16em] text-emerald-700">Operations control</p><h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">Dispatch workspace</h1><p className="mt-2 text-sm text-slate-600">Monitor active transport coordination requests and available city resources.</p></div><DispatcherMapPanel {...data} /></DashboardLayout>;
+  return <DashboardLayout title="" showSidebar={false} showNavbarBrand contentClassName="mx-auto w-full max-w-[1440px] p-5 sm:p-6" userMenu={{ fullName: user.profile.fullName, roleLabel: user.roles.includes("administrator") ? "Administrator" : "Dispatcher" }}><DispatcherMapPanel {...data} /></DashboardLayout>;
 }
