@@ -34,11 +34,10 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const { data: { user: verifiedUser }, error: userError } = await supabase.auth.getUser();
-  // Only a successfully verified Supabase user may trigger an automatic
-  // workspace redirect. An expired or otherwise invalid cookie must leave
-  // /login available so the person can authenticate again.
-  const user = userError ? null : verifiedUser;
+  const { data: claimData, error: claimsError } = await supabase.auth.getClaims();
+  // Claims are cryptographically verified by Supabase. This avoids another
+  // user endpoint round-trip for every in-app navigation.
+  const userId = !claimsError && typeof claimData?.claims.sub === "string" ? claimData.claims.sub : null;
   const pathname = request.nextUrl.pathname;
   // A redirect from Proxy changes a Server Action response into a page response.
   // Next's action client cannot consume that response and shows "unexpected
@@ -47,24 +46,24 @@ export async function proxy(request: NextRequest) {
 
   const rule = routeAuthorization.find(({ path }) => pathname === path || pathname.startsWith(`${path}/`));
 
-  if (!user && rule) {
+  if (!userId && rule) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/login";
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (!user) return response;
+  if (!userId) return response;
 
-  const [{ data: roleRows }, { data: account }] = await Promise.all([
-    supabase.from("user_roles").select("role").is("revoked_at", null),
-    supabase.from("user_accounts").select("state").eq("user_id", user.id).maybeSingle(),
-  ]);
-  const assignedRoles = (roleRows ?? []).map((row) => row.role).filter(isAppRole);
-  const activeRoles = account?.state === "active" ? assignedRoles : [];
-
-  if (rule && activeRoles.length === 0) return NextResponse.redirect(new URL("/account-suspended", request.url));
-  if (rule?.roles && !activeRoles.some((role) => rule.roles?.includes(role))) return NextResponse.redirect(new URL("/unauthorized", request.url));
+  // Protected route layouts/pages run requireActiveUser(), which performs the
+  // authoritative account and role check. Keeping it there prevents Proxy and
+  // the Server Component from making the same database requests on every click.
   if (authPaths.includes(pathname)) {
+    const [{ data: roleRows }, { data: account }] = await Promise.all([
+      supabase.from("user_roles").select("role").is("revoked_at", null),
+      supabase.from("user_accounts").select("state").eq("user_id", userId).maybeSingle(),
+    ]);
+    const assignedRoles = (roleRows ?? []).map((row) => row.role).filter(isAppRole);
+    const activeRoles = account?.state === "active" ? assignedRoles : [];
     const destination = workspaceForRoles(activeRoles);
     return NextResponse.redirect(new URL(activeRoles.length ? destination : "/account-suspended", request.url));
   }

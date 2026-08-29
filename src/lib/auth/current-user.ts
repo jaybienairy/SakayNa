@@ -18,17 +18,21 @@ export type CurrentUser = {
  */
 export const getCurrentUser = cache(async function getCurrentUser(): Promise<CurrentUser | null> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  // getClaims verifies the signed access token but avoids a second Auth user
+  // endpoint call after Proxy has refreshed the session.
+  const { data: claimData, error: claimsError } = await supabase.auth.getClaims();
+  const userId = typeof claimData?.claims.sub === "string" ? claimData.claims.sub : null;
+  const email = typeof claimData?.claims.email === "string" ? claimData.claims.email : undefined;
+  if (claimsError || !userId) return null;
 
   const [
     { data: profile, error: profileError },
     { data: roleRows, error: rolesError },
     { data: account, error: accountError },
   ] = await Promise.all([
-    supabase.from("profiles").select("full_name, phone_number, barangay").eq("id", user.id).single(),
+    supabase.from("profiles").select("full_name, phone_number, barangay").eq("id", userId).single(),
     supabase.from("user_roles").select("role").is("revoked_at", null),
-    supabase.from("user_accounts").select("state").eq("user_id", user.id).single(),
+    supabase.from("user_accounts").select("state").eq("user_id", userId).single(),
   ]);
 
   if (profileError || !profile || rolesError || accountError || !account) {
@@ -41,8 +45,8 @@ export const getCurrentUser = cache(async function getCurrentUser(): Promise<Cur
   const assignedRoles = roleRows.map((row) => row.role).filter(isAppRole);
 
   return {
-    id: user.id,
-    email: user.email,
+    id: userId,
+    email,
     profile: { fullName: profile.full_name, phoneNumber: profile.phone_number, barangay: profile.barangay },
     roles: account.state === "active" ? assignedRoles : [],
   };
